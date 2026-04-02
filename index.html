@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MegaCryptoCircles — Mint Now</title>
+<link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.1/ethers.umd.min.js"></script>
+<style>
+  /* ── Reset & Base ──────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --pink:    #ff4fcb;
+    --yellow:  #ffe234;
+    --cyan:    #00f5ff;
+    --green:   #39ff14;
+    --purple:  #bf5fff;
+    --orange:  #ff7b00;
+    --bg:      #0d0118;
+    --card:    rgba(255,255,255,0.06);
+    --border:  rgba(255,255,255,0.12);
+    --text:    #ffffff;
+    --muted:   rgba(255,255,255,0.55);
+    --radius:  20px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated gradient background ──────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -2;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, rgba(191,95,255,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 90% 10%, rgba(0,245,255,0.15) 0%, transparent 55%),
+      radial-gradient(ellipse 70% 60% at 50% 90%, rgba(255,79,203,0.12) 0%, transparent 60%),
+      #0d0118;
+    animation: bgShift 12s ease-in-out infinite alternate;
+  }
+  @keyframes bgShift {
+    0%   { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(30deg); }
+  }
+
+  /* Floating bubbles */
+  .bubbles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.07;
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.07; }
+    90%  { opacity: 0.07; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ── Layout ─────────────────────────────────────── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── Nav ─────────────────────────────────────────── */
+  nav {
+    display: flex; align-items: center; justify-content: center; gap: 40px;
+    padding: 22px 40px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,1,24,0.6);
+  }
+  .nav-logo {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2rem;
+    background: linear-gradient(90deg, var(--pink), var(--cyan), var(--yellow));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 1px;
+  }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-weight: 700;
+    font-size: 0.95rem; letter-spacing: 0.5px;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+
+  #connectBtn {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white; border: none; cursor: pointer;
+    padding: 10px 24px; border-radius: 50px;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.9rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 0 20px rgba(255,79,203,0.4);
+  }
+  #connectBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 35px rgba(255,79,203,0.65);
+  }
+  #walletAddress {
+    font-size: 0.85rem; color: var(--green);
+    font-weight: 700; display: none;
+    background: rgba(57,255,20,0.1);
+    padding: 8px 16px; border-radius: 50px;
+    border: 1px solid rgba(57,255,20,0.3);
+  }
+
+  /* ── Hero ─────────────────────────────────────────── */
+  .hero {
+    text-align: center;
+    padding: 80px 24px 60px;
+    position: relative;
+  }
+  .hero-eyebrow {
+    display: inline-block;
+    background: linear-gradient(90deg, var(--yellow), var(--orange));
+    color: #000; font-weight: 900; font-size: 0.78rem;
+    letter-spacing: 2.5px; text-transform: uppercase;
+    padding: 6px 18px; border-radius: 50px; margin-bottom: 24px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,226,52,0.5); }
+    50%       { box-shadow: 0 0 0 10px rgba(255,226,52,0); }
+  }
+  .hero h1 {
+    font-family: 'Boogaloo', cursive;
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    line-height: 1.05;
+    background: linear-gradient(135deg, var(--pink) 0%, var(--cyan) 40%, var(--yellow) 80%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 20px;
+    animation: shimmer 4s ease-in-out infinite alternate;
+    background-size: 200% 200%;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
+  }
+  .hero p {
+    color: var(--muted); font-size: 1.2rem; max-width: 540px;
+    margin: 0 auto 40px; line-height: 1.7; font-weight: 600;
+  }
+
+  /* Preview NFT grid */
+  .preview-grid {
+    display: flex; justify-content: center; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 60px;
+  }
+  .preview-card {
+    width: 130px; height: 130px; border-radius: 18px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+    animation: bobble 3s ease-in-out infinite;
+    position: relative;
+  }
+  .preview-card:nth-child(2) { animation-delay: 0.4s; }
+  .preview-card:nth-child(3) { animation-delay: 0.8s; }
+  .preview-card:nth-child(4) { animation-delay: 1.2s; }
+  .preview-card:nth-child(5) { animation-delay: 1.6s; }
+  @keyframes bobble {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-8px); }
+  }
+  .preview-card:hover {
+    transform: translateY(-10px) scale(1.06);
+    box-shadow: 0 20px 50px rgba(255,79,203,0.4);
+    border-color: var(--pink);
+  }
+  .preview-card svg { width: 100%; height: 100%; }
+
+  /* ── Stats Bar ──────────────────────────────────── */
+  .stats-bar {
+    display: flex; justify-content: center; gap: 0;
+    margin: 0 auto 60px;
+    max-width: 700px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    background: var(--card);
+  }
+  .stat {
+    flex: 1; padding: 22px 16px; text-align: center;
+    border-right: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .stat:last-child { border-right: none; }
+  .stat:hover { background: rgba(255,255,255,0.04); }
+  .stat-value {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2rem; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 0.75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .s1 { color: var(--pink); }
+  .s2 { color: var(--cyan); }
+  .s3 { color: var(--yellow); }
+  .s4 { color: var(--green); }
+
+  /* ── Mint Card ──────────────────────────────────── */
+  .mint-section { padding: 0 24px 80px; }
+  .mint-card {
+    max-width: 520px; margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 40px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.05) inset;
+    position: relative; overflow: hidden;
+  }
+  .mint-card::before {
+    content: '';
+    position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      rgba(255,79,203,0.04) 60deg,
+      rgba(0,245,255,0.04) 120deg,
+      transparent 180deg,
+      rgba(255,226,52,0.04) 240deg,
+      transparent 360deg
+    );
+    animation: spin 20s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .phase-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 18px; border-radius: 50px;
+    font-weight: 800; font-size: 0.82rem; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 24px;
+  }
+  .phase-badge.closed    { background: rgba(255,100,100,0.15); color: #ff6464; border: 1px solid rgba(255,100,100,0.3); }
+  .phase-badge.whitelist { background: rgba(0,245,255,0.12);   color: var(--cyan);   border: 1px solid rgba(0,245,255,0.3); }
+  .phase-badge.public    { background: rgba(57,255,20,0.12);   color: var(--green);  border: 1px solid rgba(57,255,20,0.3); }
+  .phase-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  .mint-card h2 {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2rem; margin-bottom: 8px; position: relative;
+  }
+  .mint-card .price-row {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 28px;
+  }
+  .price-main { font-size: 2.5rem; font-weight: 900; color: var(--yellow); font-family: 'Boogaloo', cursive; }
+  .price-unit { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 28px; }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.82rem; color: var(--muted); font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .progress-track {
+    height: 12px; background: rgba(255,255,255,0.08);
+    border-radius: 50px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-fill {
+    height: 100%; border-radius: 50px;
+    background: linear-gradient(90deg, var(--pink), var(--cyan), var(--yellow));
+    background-size: 200% 100%;
+    animation: progressShimmer 2s linear infinite;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes progressShimmer {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  /* Quantity selector */
+  .qty-label { font-size: 0.82rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .qty-row { display: flex; align-items: center; gap: 0; margin-bottom: 24px; }
+  .qty-btn {
+    width: 46px; height: 46px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: white;
+    font-size: 1.3rem; cursor: pointer; border-radius: 12px;
+    transition: background 0.15s, border-color 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Nunito', sans-serif;
+  }
+  .qty-btn:hover { background: rgba(255,79,203,0.15); border-color: var(--pink); }
+  .qty-input {
+    width: 80px; height: 46px; text-align: center;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    border-left: none; border-right: none;
+    color: white; font-size: 1.2rem; font-weight: 800;
+    font-family: 'Nunito', sans-serif;
+    outline: none;
+  }
+  .qty-total { margin-left: 16px; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+  .qty-total span { color: var(--yellow); font-weight: 900; }
+
+  /* Proof input (whitelist) */
+  /* Mint button */
+  #mintBtn {
+    width: 100%; padding: 18px;
+    background: linear-gradient(135deg, var(--pink) 0%, var(--purple) 50%, var(--cyan) 100%);
+    background-size: 200% 200%;
+    color: white; border: none; border-radius: 16px;
+    font-family: 'Boogaloo', cursive; font-size: 1.5rem; letter-spacing: 1px;
+    cursor: pointer; position: relative; overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 8px 30px rgba(255,79,203,0.4);
+    animation: btnGlow 3s ease-in-out infinite alternate;
+  }
+  @keyframes btnGlow {
+    0%   { background-position: 0% 50%;   box-shadow: 0 8px 30px rgba(255,79,203,0.4); }
+    100% { background-position: 100% 50%; box-shadow: 0 8px 40px rgba(0,245,255,0.5); }
+  }
+  #mintBtn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 45px rgba(255,79,203,0.6);
+  }
+  #mintBtn:active:not(:disabled) { transform: translateY(0); }
+  #mintBtn:disabled { opacity: 0.5; cursor: not-allowed; animation: none; }
+
+  #mintBtn .btn-shine {
+    position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+  #mintBtn:hover .btn-shine { left: 150%; }
+
+  /* Status message */
+  #statusMsg {
+    margin-top: 16px; padding: 14px 18px; border-radius: 12px;
+    font-size: 0.9rem; font-weight: 700; display: none;
+    text-align: center; animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  #statusMsg.success { background: rgba(57,255,20,0.12); color: var(--green); border: 1px solid rgba(57,255,20,0.3); }
+  #statusMsg.error   { background: rgba(255,100,100,0.12); color: #ff8080; border: 1px solid rgba(255,100,100,0.3); }
+  #statusMsg.loading { background: rgba(0,245,255,0.1); color: var(--cyan); border: 1px solid rgba(0,245,255,0.3); }
+  .traits-section { padding: 0 24px 80px; }
+  .section-title {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2.8rem; text-align: center; margin-bottom: 12px;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .section-sub { text-align: center; color: var(--muted); margin-bottom: 48px; font-size: 1rem; font-weight: 600; }
+
+  .traits-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px; max-width: 900px; margin: 0 auto;
+  }
+  .trait-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 22px 18px; text-align: center;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .trait-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--purple);
+    box-shadow: 0 12px 30px rgba(191,95,255,0.25);
+  }
+  .trait-emoji { font-size: 2.2rem; margin-bottom: 10px; }
+  .trait-name  { font-weight: 900; font-size: 1rem; margin-bottom: 4px; }
+  .trait-count { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+  .faq-section { padding: 0 24px 80px; }
+  .faq-list { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .faq-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .faq-item:hover { border-color: var(--pink); }
+  .faq-q {
+    padding: 18px 22px; font-weight: 800; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    user-select: none;
+  }
+  .faq-q::after { content: '+'; font-size: 1.4rem; color: var(--pink); transition: transform 0.2s; }
+  .faq-item.open .faq-q::after { transform: rotate(45deg); }
+  .faq-a { padding: 0 22px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s; color: var(--muted); font-weight: 600; line-height: 1.7; font-size: 0.95rem; }
+  .faq-item.open .faq-a { padding: 0 22px 18px; max-height: 200px; }
+
+  /* ── Footer ──────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 40px; text-align: center;
+    color: var(--muted); font-size: 0.85rem; font-weight: 600;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+
+  /* ── Confetti overlay ─────────────────────────────── */
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+
+  /* ── Responsive ──────────────────────────────────── */
+  @media (max-width: 640px) {
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .mint-card { padding: 28px 22px; }
+    .stats-bar { flex-wrap: wrap; }
+    .stat { min-width: 45%; }
+  }
+
+  /* ── Gallery ─────────────────────────────────────── */
+  .gallery-section {
+    padding: 40px 24px 80px;
+  }
+  .gallery-title {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2.5rem; text-align: center; margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--pink), var(--yellow));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .gallery-sub {
+    text-align: center; color: var(--muted);
+    margin-bottom: 40px; font-size: 0.95rem; font-weight: 600;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px; max-width: 1100px; margin: 0 auto;
+  }
+  .bunny-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    cursor: pointer;
+  }
+  .bunny-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(255,79,203,0.3);
+    border-color: var(--pink);
+  }
+  .bunny-card img, .bunny-card svg {
+    width: 100%; height: 180px; object-fit: cover; display: block;
+  }
+  .bunny-card-info {
+    padding: 12px 14px;
+  }
+  .bunny-card-name {
+    font-weight: 800; font-size: 0.9rem; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .bunny-card-id {
+    font-size: 0.75rem; color: var(--muted); font-weight: 600;
+  }
+  .gallery-empty {
+    text-align: center; color: var(--muted);
+    font-size: 1rem; font-weight: 600; padding: 40px;
+    grid-column: 1 / -1;
+  }
+  .gallery-loading {
+    text-align: center; color: var(--cyan);
+    font-size: 0.95rem; font-weight: 700; padding: 40px;
+    grid-column: 1 / -1;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating bubbles -->
+<div class="bubbles" id="bubbles"></div>
+
+<!-- Confetti canvas -->
+<canvas id="confetti"></canvas>
+
+<!-- ── Nav ────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">🐰 MegaCryptoCircles</div>
+  
+  <button id="connectBtn" onclick="connectWallet()">Connect Wallet</button>
+  <div id="walletAddress"></div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-eyebrow">🎉 10,000 Unique Characters</div>
+  <h1>MegaCryptoCircles</h1>
+  <p>10,000 unique pixel art circles. Fully on-chain SVG. No IPFS. No servers. Just circles.</p>
+
+  <!-- Preview cards with inline SVGs -->
+  <div class="preview-grid">
+    <div class="preview-card"><?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="bg1" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#1a0533"/><stop offset="100%" stop-color="#000"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg1)"/><circle cx="80" cy="40" r="2" fill="#fff" opacity=".6"/><circle cx="200" cy="20" r="1.5" fill="#fff" opacity=".6"/><circle cx="340" cy="60" r="2" fill="#fff" opacity=".6"/><ellipse cx="200" cy="230" rx="100" ry="110" fill="#8888ff"/><ellipse cx="165" cy="210" rx="14" ry="10" fill="#aaddff" opacity=".9"/><ellipse cx="235" cy="210" rx="14" ry="10" fill="#aaddff" opacity=".9"/><ellipse cx="165" cy="210" rx="6" ry="6" fill="#0055ff"/><ellipse cx="235" cy="210" rx="6" ry="6" fill="#0055ff"/><path d="M175 255 Q200 275 225 255" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><polygon points="200,40 160,130 240,130" fill="#6633cc"/><ellipse cx="200" cy="130" rx="48" ry="10" fill="#6633cc"/></svg></div>
+    <div class="preview-card"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="bg2" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#0a1628"/><stop offset="100%" stop-color="#000"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg2)"/><circle cx="50" cy="80" r="1.5" fill="#fff" opacity=".6"/><circle cx="300" cy="30" r="2" fill="#fff" opacity=".6"/><ellipse cx="200" cy="230" rx="100" ry="110" fill="#ffd700"/><ellipse cx="200" cy="230" rx="120" ry="130" fill="none" stroke="#ffd700" stroke-width="4" opacity=".3"/><ellipse cx="165" cy="210" rx="15" ry="8" fill="#ff0000"/><ellipse cx="235" cy="210" rx="15" ry="8" fill="#ff0000"/><line x1="80" y1="210" x2="165" y2="210" stroke="#f00" stroke-width="2"/><line x1="235" y1="210" x2="320" y2="210" stroke="#f00" stroke-width="2"/><line x1="178" y1="260" x2="222" y2="260" stroke="#fff" stroke-width="3" stroke-linecap="round"/><polygon points="145,125 160,95 175,115 200,85 225,115 240,95 255,125" fill="#ffd700"/><rect x="145" y="122" width="110" height="12" rx="4" fill="#ffd700"/></svg></div>
+    <div class="preview-card"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="bg3" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#0d2b0d"/><stop offset="100%" stop-color="#000"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg3)"/><circle cx="120" cy="50" r="2" fill="#fff" opacity=".5"/><circle cx="280" cy="90" r="1.5" fill="#fff" opacity=".5"/><ellipse cx="200" cy="230" rx="100" ry="110" fill="#88ff88"/><path d="M100,200 Q60,160 80,240 Q100,280 130,240" fill="#88ff88" opacity=".7"/><path d="M300,200 Q340,160 320,240 Q300,280 270,240" fill="#88ff88" opacity=".7"/><ellipse cx="165" cy="210" rx="6" ry="6" fill="#003300"/><ellipse cx="235" cy="210" rx="6" ry="6" fill="#003300"/><path d="M170 250 Q200 280 230 250" stroke="#fff" stroke-width="3" fill="#cc4444" stroke-linecap="round"/><ellipse cx="200" cy="100" rx="55" ry="12" fill="none" stroke="#ffd700" stroke-width="6" opacity=".85"/></svg></div>
+    <div class="preview-card"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="bg4" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#2b0a0a"/><stop offset="100%" stop-color="#000"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg4)"/><circle cx="60" cy="100" r="1.5" fill="#fff" opacity=".5"/><ellipse cx="200" cy="230" rx="100" ry="110" fill="#ff8888"/><polygon points="160,125 150,70 175,115" fill="#cc2200"/><polygon points="240,125 250,70 225,115" fill="#cc2200"/><polygon points="165,198 175,210 165,222 155,210" fill="#00ffff"/><polygon points="235,198 245,210 235,222 225,210" fill="#00ffff"/><path d="M175 270 Q200 250 225 270" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="preview-card"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><radialGradient id="bg5" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#050505"/><stop offset="100%" stop-color="#111"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg5)"/><circle cx="150" cy="30" r="2" fill="#fff" opacity=".7"/><circle cx="320" cy="80" r="1.5" fill="#fff" opacity=".7"/><ellipse cx="200" cy="230" rx="100" ry="110" fill="#ccaaff"/><ellipse cx="200" cy="230" rx="118" ry="128" fill="none" stroke="#ffd700" stroke-width="5" opacity=".7" stroke-dasharray="10 5"/><rect x="155" y="202" width="20" height="16" fill="#fff"/><rect x="159" y="206" width="8" height="8" fill="#000"/><rect x="225" y="202" width="20" height="16" fill="#fff"/><rect x="229" y="206" width="8" height="8" fill="#000"/><path d="M185 258 Q208 270 225 255" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><text x="200" y="390" font-family="monospace" font-size="11" fill="#ffd700" text-anchor="middle">✦ LEGENDARY ✦</text></svg></div>
+  </div>
+</section>
+
+<!-- ── Stats ───────────────────────────────────────── -->
+<div class="container">
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-value s1" id="statMinted">0</div><div class="stat-label">Minted</div></div>
+    <div class="stat"><div class="stat-value s2">10,000</div><div class="stat-label">Total Supply</div></div>
+    <div class="stat"><div class="stat-value s3" id="statPrice">FREE</div><div class="stat-label">Mint Price</div></div>
+    <div class="stat"><div class="stat-value s4" id="statPhase">Closed</div><div class="stat-label">Phase</div></div>
+  </div>
+</div>
+
+<!-- ── Mint Card ───────────────────────────────────── -->
+<section class="mint-section" id="mint">
+  <div class="mint-card">
+    <div class="phase-badge closed" id="phaseBadge">
+      <span class="phase-dot"></span>
+      <span id="phaseText">Mint Closed</span>
+    </div>
+    <h2>Mint Your NFT</h2>
+    <div class="price-row">
+      <div class="price-main" id="priceDisplay">0</div>
+      <div class="price-unit">ETH each</div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Minted</span>
+        <span><span id="mintedCount">0</span> / 10,000</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="qty-label">Quantity (max 5 per tx)</div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <input type="number" id="qtyInput" class="qty-input" value="1" min="1" max="3" onchange="updateTotal()"/>
+      <button class="qty-btn" onclick="changeQty(1)">+</button>
+      <div class="qty-total">Total: <span id="totalCost">0</span> ETH</div>
+    </div>
+    <button id="mintBtn" onclick="mint()">
+      <span class="btn-shine"></span>
+      ✦ Mint Now ✦
+    </button>
+    <div id="statusMsg"></div>
+  </div>
+</section>
+
+
+
+
+
+<!-- ── Gallery ───────────────────────────────────── -->
+<section class="gallery-section" id="gallery">
+  <div class="container">
+    <h2 class="gallery-title">🐰 Your circles</h2>
+    <p class="gallery-sub" id="galleryStatus">Connect your wallet to see your collection</p>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 MegaCryptoCircles · Built on MegaETH</p>
+</footer>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// Whitelist proof lookup
+// ─────────────────────────────────────────────────────────
+let whitelistProofs = {};
+
+
+// Auto-read contract state on page load
+async function readContractState() {
+  try {
+    const p = new ethers.JsonRpcProvider("https://carrot.megaeth.com/rpc");
+    const c = new ethers.Contract(CONTRACT_ADDRESS, ABI, p);
+    const [minted, phase] = await Promise.all([c.totalMinted(), c.mintPhase()]);
+    const mintedNum = Number(minted);
+    currentPhase = Number(phase);
+    document.getElementById("statMinted").textContent = mintedNum.toLocaleString();
+    document.getElementById("mintedCount").textContent = mintedNum.toLocaleString();
+    document.getElementById("progressFill").style.width = (mintedNum / 10000 * 100).toFixed(2) + "%";
+    const badge = document.getElementById("phaseBadge");
+    const phaseEl = document.getElementById("phaseText");
+    const statPh = document.getElementById("statPhase");
+    badge.className = "phase-badge";
+    if (currentPhase === 1) {
+      badge.classList.add("whitelist");
+      phaseEl.textContent = "Whitelist Live";
+      statPh.textContent = "Whitelist";
+      document.getElementById("statPrice").textContent = "FREE";
+      document.getElementById("priceDisplay").textContent = "0";
+    } else if (currentPhase === 2) {
+      badge.classList.add("public");
+      phaseEl.textContent = "Public Mint";
+      statPh.textContent = "Public";
+      document.getElementById("statPrice").textContent = "FREE";
+      document.getElementById("priceDisplay").textContent = "0";
+    }
+  } catch(e) { console.error("State read error:", e); }
+}
+
+async function loadProofs() {
+  try {
+    const res = await fetch('./whitelist-proofs.json');
+    const data = await res.json();
+    whitelistProofs = data.proofs || {};
+    console.log("✅ Proofs loaded for", Object.keys(whitelistProofs).length, "addresses");
+  } catch(e) {
+    console.log("Could not load proofs:", e);
+  }
+}
+
+function getProofForWallet(address) {
+  if (!address) return null;
+  const lower = address.toLowerCase();
+  return whitelistProofs[lower] || null;
+}
+
+
+// ─────────────────────────────────────────────────────────
+// CONFIG — update these after deployment
+// ─────────────────────────────────────────────────────────
+const CONTRACT_ADDRESS = "0x2e70be091B1A4380049492B029f37D7AF80d5003";
+const MEGAETH_CHAIN_ID = 6343; // ← replace after deploy
+const WL_PRICE  = 0;
+const PUB_PRICE = 0;
+
+const ABI = [
+  "function totalMinted() view returns (uint256)",
+  "function mintPhase() view returns (uint8)",
+  "function MAX_SUPPLY() view returns (uint256)",
+  "function whitelistMint(uint256 quantity, bytes32[] calldata proof) payable",
+  "function publicMint(uint256 quantity) payable",
+  "function isWhitelisted(address addr, bytes32[] calldata proof) view returns (bool)",
+  "function ownerOf(uint256 tokenId) view returns (address)",
+  "function tokenURI(uint256 tokenId) view returns (string)",
+  "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"
+];
+
+// ─────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────
+let provider, signer, contract, userAddress;
+let currentPhase = 0;
+
+// ─────────────────────────────────────────────────────────
+// Wallet
+// ─────────────────────────────────────────────────────────
+
+async function setupWallet() {
+  try {
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    userAddress = await signer.getAddress();
+    contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+    document.getElementById("connectBtn").style.display = "none";
+    const walletEl = document.getElementById("walletAddress");
+    walletEl.style.display = "block";
+    walletEl.textContent = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
+
+    await refreshContractState();
+    loadGallery();
+
+    // Check whitelist status
+    const proof = getProofForWallet(userAddress);
+    if (proof && Array.isArray(proof) && currentPhase === 1) {
+      showStatus("✅ Wallet whitelisted! Ready to mint!", "success");
+    } else if ((!proof || !Array.isArray(proof)) && currentPhase === 1) {
+      showStatus("❌ Your wallet is not on the whitelist.", "error");
+    }
+  } catch(e) {
+    showStatus("Connection failed: " + e.message, "error");
+  }
+}
+
+async function connectWallet() {
+  if (!window.ethereum) {
+    showStatus("Please install MetaMask to mint!", "error");
+    return;
+  }
+  try {
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    const chainId = await window.ethereum.request({ method: "eth_chainId" });
+    if (chainId !== "0x18c7") {
+      showStatus("⚠️ Switching to MegaETH Testnet...", "loading");
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x18c7" }],
+        });
+      } catch (switchError) {
+        if (switchError.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: "0x18c7",
+              chainName: "MegaETH Testnet",
+              nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
+              rpcUrls: ["https://carrot.megaeth.com/rpc"],
+              blockExplorerUrls: ["https://www.megaexplorer.xyz"]
+            }]
+          });
+        } else {
+          showStatus("❌ Please switch to MegaETH Testnet manually!", "error");
+          return;
+        }
+      }
+    }
+    await setupWallet();
+  } catch (e) {
+    showStatus("Connection failed: " + e.message, "error");
+  }
+}
+
+
+// ─────────────────────────────────────────────────────────
+// Refresh on-chain state
+// ─────────────────────────────────────────────────────────
+async function refreshContractState() {
+  if (!contract) return;
+  try {
+    const [minted, phase] = await Promise.all([
+      contract.totalMinted(),
+      contract.mintPhase()
+    ]);
+
+    const mintedNum = Number(minted);
+    currentPhase   = Number(phase);
+
+    // Stats
+    document.getElementById("statMinted").textContent   = mintedNum.toLocaleString();
+    document.getElementById("mintedCount").textContent  = mintedNum.toLocaleString();
+    document.getElementById("progressFill").style.width = (mintedNum / 10000 * 100).toFixed(2) + "%";
+
+    // Phase UI
+    const badge   = document.getElementById("phaseBadge");
+    const phaseEl = document.getElementById("phaseText");
+    const statPh  = document.getElementById("statPhase");
+
+    badge.className = "phase-badge";
+    if (currentPhase === 0) {
+      badge.classList.add("closed");
+      phaseEl.textContent = "Mint Closed";
+      statPh.textContent  = "Closed";
+      document.getElementById("mintBtn").disabled = true;
+      document.getElementById("statPrice").textContent = "—";
+
+    } else if (currentPhase === 1) {
+      badge.classList.add("whitelist");
+      phaseEl.textContent = "Whitelist Live";
+      statPh.textContent  = "Whitelist";
+      document.getElementById("mintBtn").disabled = false;
+      document.getElementById("statPrice").textContent = WL_PRICE + " ETH";
+      document.getElementById("priceDisplay").textContent = WL_PRICE;
+
+    } else {
+      badge.classList.add("public");
+      phaseEl.textContent = "Public Mint";
+      statPh.textContent  = "Public";
+      document.getElementById("mintBtn").disabled = false;
+      document.getElementById("statPrice").textContent = PUB_PRICE + " ETH";
+      document.getElementById("priceDisplay").textContent = PUB_PRICE;
+
+    }
+    updateTotal();
+  } catch (e) {
+    console.error("Failed to refresh state:", e);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Quantity
+// ─────────────────────────────────────────────────────────
+function changeQty(delta) {
+  const input = document.getElementById("qtyInput");
+  let val = parseInt(input.value) + delta;
+  val = Math.min(5, Math.max(1, val));
+  input.value = val;
+  updateTotal();
+}
+
+function updateTotal() {
+  const qty   = parseInt(document.getElementById("qtyInput").value) || 1;
+  const price = currentPhase === 1 ? WL_PRICE : PUB_PRICE;
+  document.getElementById("totalCost").textContent = (price * qty).toFixed(2);
+}
+
+// ─────────────────────────────────────────────────────────
+// Mint
+// ─────────────────────────────────────────────────────────
+async function mint() {
+  if (!signer) {
+    showStatus("Connect your wallet first!", "error");
+    return;
+  }
+  if (currentPhase === 0) {
+    showStatus("Minting is not active yet.", "error");
+    return;
+  }
+
+  const qty   = parseInt(document.getElementById("qtyInput").value) || 1;
+  const price = currentPhase === 1 ? WL_PRICE : PUB_PRICE;
+  const value = ethers.parseEther((price * qty).toFixed(6));
+
+  showStatus("⏳ Waiting for wallet confirmation...", "loading");
+  document.getElementById("mintBtn").disabled = true;
+
+  try {
+    let tx;
+
+    if (currentPhase === 1) {
+      const proof = getProofForWallet(userAddress);
+      if (!proof || !Array.isArray(proof)) {
+        showStatus("❌ Your wallet is not on the whitelist!", "error");
+        document.getElementById("mintBtn").disabled = false;
+        return;
+      }
+      tx = await contract.whitelistMint(qty, proof, { value });
+    } else {
+      tx = await contract.publicMint(qty, { value });
+    }
+
+    showStatus("⛓️ Transaction submitted! Waiting for confirmation...", "loading");
+    await tx.wait();
+
+    showStatus(`🎉 Success! You minted ${qty} NFT${qty > 1 ? "s" : ""}! Welcome to the collection! ✨`, "success");
+    launchConfetti();
+    await refreshContractState();
+  } catch (e) {
+    const msg = e.reason || e.message || "Transaction failed";
+    showStatus("❌ " + msg, "error");
+  } finally {
+    document.getElementById("mintBtn").disabled = currentPhase === 0;
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// UI helpers
+// ─────────────────────────────────────────────────────────
+function showStatus(msg, type) {
+  const el = document.getElementById("statusMsg");
+  el.textContent = msg;
+  el.className   = type;
+  el.style.display = "block";
+}
+
+function toggleFaq(el) {
+  el.parentElement.classList.toggle("open");
+}
+
+// ─────────────────────────────────────────────────────────
+// Confetti
+// ─────────────────────────────────────────────────────────
+function launchConfetti() {
+  const canvas = document.getElementById("confetti");
+  const ctx    = canvas.getContext("2d");
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ["#ff4fcb","#ffe234","#00f5ff","#39ff14","#bf5fff","#ff7b00"];
+  const pieces = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20,
+    r: Math.random() * 8 + 4,
+    d: Math.random() * 4 + 2,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    tilt: Math.random() * 20 - 10,
+    tiltSpeed: Math.random() * 0.1 + 0.05,
+    angle: 0
+  }));
+
+  let frame = 0;
+  const draw = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.beginPath();
+      ctx.fillStyle = p.color;
+      ctx.ellipse(p.x, p.y, p.r, p.r * 0.5, p.angle, 0, Math.PI * 2);
+      ctx.fill();
+      p.y += p.d;
+      p.x += Math.sin(p.angle) * 1.5;
+      p.angle += p.tiltSpeed;
+    });
+    frame++;
+    if (frame < 180) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+  draw();
+}
+
+// ─────────────────────────────────────────────────────────
+// Floating bubbles background
+// ─────────────────────────────────────────────────────────
+(function createBubbles() {
+  const container = document.getElementById("bubbles");
+  const colors = ["#ff4fcb","#00f5ff","#ffe234","#39ff14","#bf5fff"];
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement("div");
+    b.className = "bubble";
+    const size = Math.random() * 100 + 40;
+    b.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random() * 100}%;
+      background:${colors[Math.floor(Math.random() * colors.length)]};
+      animation-duration:${Math.random() * 20 + 15}s;
+      animation-delay:${Math.random() * 15}s;
+    `;
+    container.appendChild(b);
+  }
+})();
+
+// ─────────────────────────────────────────────────────────
+// Auto-refresh every 30s if connected
+// ─────────────────────────────────────────────────────────
+setInterval(() => { if (contract) refreshContractState(); }, 30000);
+loadProofs();
+readContractState();
+
+// Listen for account/chain changes
+if (window.ethereum) {
+  // Auto-reconnect if already connected
+  window.ethereum.request({ method: "eth_accounts" }).then(accounts => {
+    if (accounts.length > 0) setupWallet();
+  });
+
+  // Switch wallet automatically without full reload
+  window.ethereum.on("accountsChanged", (accounts) => {
+    if (accounts.length > 0) {
+      setupWallet();
+    } else {
+      // Wallet disconnected
+      document.getElementById("connectBtn").style.display = "block";
+      document.getElementById("walletAddress").style.display = "none";
+      userAddress = null;
+      signer = null;
+      contract = null;
+    }
+  });
+
+  window.ethereum.on("chainChanged", () => location.reload());
+}
+
+// ─────────────────────────────────────────────────────────
+// Gallery — load NFTs owned by connected wallet
+// ─────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────
+// Gallery
+// ─────────────────────────────────────────────────────────
+async function loadGallery() {
+  if (!userAddress || !contract) return;
+
+  const grid = document.getElementById("galleryGrid");
+  const status = document.getElementById("galleryStatus");
+
+  grid.innerHTML = '<div class="gallery-loading">🐰 Loading your circles...</div>';
+  status.textContent = "Loading your collection...";
+
+  try {
+    const total = await contract.totalMinted();
+    const totalNum = Number(total);
+    const owned = [];
+
+    const batchSize = 20;
+    for (let i = 1; i <= totalNum; i += batchSize) {
+      const batch = [];
+      for (let j = i; j < Math.min(i + batchSize, totalNum + 1); j++) {
+        batch.push(
+          contract.ownerOf(j).then(function(owner) { return { id: j, owner: owner }; }).catch(function() { return null; })
+        );
+      }
+      const results = await Promise.all(batch);
+      for (const r of results) {
+        if (r && r.owner.toLowerCase() === userAddress.toLowerCase()) {
+          owned.push(r.id);
+        }
+      }
+    }
+
+    if (owned.length === 0) {
+      grid.innerHTML = '<div class="gallery-empty">You don\'t own any MegaCryptoCircles yet. Mint one! 🐰</div>';
+      status.textContent = "No circles found in your wallet";
+      return;
+    }
+
+    status.textContent = "You own " + owned.length + " MegaCryptoCircl" + (owned.length === 1 ? "e" : "es") + "! 🐰";
+    grid.innerHTML = "";
+
+    for (const tokenId of owned) {
+      const card = document.createElement("div");
+      card.className = "bunny-card";
+      card.innerHTML = '<div style="width:100%;height:180px;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.8rem;">Loading #' + tokenId + '...</div><div class="bunny-card-info"><div class="bunny-card-name">MegaCryptoCircle #' + tokenId + '</div><div class="bunny-card-id">Token ID: ' + tokenId + '</div></div>';
+      grid.appendChild(card);
+
+      contract.tokenURI(tokenId).then(function(uri) {
+        try {
+          const json = JSON.parse(atob(uri.split(",")[1]));
+          const imgData = json.image;
+          const traits = json.attributes.map(function(a) { return a.value; }).join(" · ");
+          card.innerHTML = '<img src="' + imgData + '" alt="MegaCryptoCircle #' + tokenId + '" style="width:100%;height:180px;object-fit:cover;display:block;image-rendering:pixelated"/><div class="bunny-card-info"><div class="bunny-card-name">MegaCryptoCircle #' + tokenId + '</div><div class="bunny-card-id" style="color:var(--muted);font-size:0.7rem;margin-top:2px">' + traits + '</div></div>';
+        } catch(e) {
+          console.error("Failed to load token", tokenId, e);
+        }
+      }).catch(function(e) { console.error("tokenURI error", tokenId, e); });
+    }
+
+  } catch(e) {
+    grid.innerHTML = '<div class="gallery-empty">Failed to load gallery. Try refreshing.</div>';
+    console.error("Gallery error:", e);
+  }
+}
+
+</script>
+</body>
+</html>
